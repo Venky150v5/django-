@@ -1,0 +1,204 @@
+1. First, what is a web application?
+Before understanding Django, let's understand what we are trying to build with it.
+
+A web application is software that users access through a web browser or another internet-connected client.
+
+Examples:
+
+
+Amazon
+
+Shopping, orders, payments and product management.
+
+
+
+Instagram
+
+User accounts, posts, comments and messaging.
+
+
+
+Netflix
+
+User profiles, video streaming and subscriptions.
+
+
+
+Google Drive
+
+File uploads, storage and sharing.
+
+
+Notice something common in all these applications?
+
+They contain:
+- User interfaces.
+- Application logic.
+- Data storage.
+- User authentication.
+- Communication between the browser and server.
+Building all these functionalities from scratch requires considerable development effort.
+
+This is where web frameworks become useful.
+2. What is a framework?
+Technical definition:
+
+A framework is a predefined collection of libraries, tools, reusable components, and rules that provides a structured environment for developing software applications.
+
+Let's understand this with a real-world example.
+
+Imagine you want to construct a house.
+
+You need:
+- A foundation.
+- Walls.
+- Doors.
+- Windows.
+- Electrical connections.
+- Plumbing.
+You could manufacture everything yourself, but it would take more time.
+
+Instead, you use ready-made materials and an established construction structure.
+
+A software framework works similarly.
+
+Instead of writing everything from scratch, developers use predefined functionalities provided by the framework.
+
+Important technical distinction:
+- Library: You call a library when you need its functionality.
+- Framework: The framework generally controls the application's execution flow and calls your code at the appropriate time.
+This distinction is often described as Inversion of Control.
+3. What is Django?
+medium.com
+
+
+Definition:
+
+Django is a high-level, open-source Python web framework designed to help developers build secure, scalable, and maintainable web applications quickly.
+
+Let's break down this definition.
+Term	Technical meaning
+High-level	Provides abstractions that simplify complex development tasks.
+Open-source	Its source code is publicly available under an open-source license.
+Python	Uses Python as its primary programming language.
+Web framework	Provides predefined components and architecture for web development.
+Secure	Provides built-in protections against several common web attacks.
+Scalable	Supports application designs that can handle increasing workloads.
+Maintainable	Encourages organized, reusable and manageable code.
+Who developed Django?
+Django was originally developed by developers working at the Lawrence Journal-World newspaper in Kansas, USA.
+
+It was created to handle the demanding requirements of developing and maintaining news websites quickly.
+
+It was publicly released in 2005.
+
+The name Django comes from Django Reinhardt, a famous jazz guitarist.
+
+Official website: Django Official Website.
+4. Why do we need Django?
+Let's take a practical example.
+
+Suppose a college asks you to develop a Student Management System.
+
+The application should support:
+1. Student registration.
+2. Student login.
+3. Student profile management.
+4. Adding student details.
+5. Updating student information.
+6. Deleting student records.
+7. Storing information in a database.
+8. Admin management.
+If you use only core Python, you need to select and implement solutions for many web-development requirements yourself.
+
+For example:
+Requirement	What you need to handle
+Browser communication	HTTP request and response handling
+URL management	Deciding which function handles each URL
+Database	Connecting to and interacting with a database
+Authentication	Managing registration, passwords and login
+Security	Protecting application data
+HTML pages	Generating dynamic web pages
+Admin management	Creating interfaces to manage records
+Django provides built-in mechanisms for these requirements.
+
+This reduces repetitive development work and allows developers to concentrate on application-specific functionality.
+5. What does Django provide?
+Let's understand some important capabilities of Django.
+
+
+1. Django Admin
+
+A ready-made administration interface that allows authorized administrators to manage application data.
+
+
+
+
+2. ORM (Object Relational Mapper)
+
+Allows developers to interact with relational databases using Python objects instead of writing SQL for every operation.
+
+
+
+
+3. Authentication System
+
+Provides mechanisms for user registration, login, logout, password management and permissions.
+
+
+
+
+4. Security Features
+
+Includes protections and tools against common vulnerabilities such as CSRF, SQL injection and clickjacking.
+
+
+
+
+5. Template Engine
+
+Helps generate dynamic HTML pages by combining templates with application data.
+
+
+
+
+6. URL Routing
+
+Connects incoming URLs to the appropriate application logic.
+
+
+
+These are capabilities of Django itself. Some additional functionalities, such as building REST APIs, can be added using third-party packages like Django REST Framework.
+6. Where is Django used in real-world applications?
+Django is used in different types of applications.
+Application type	Example
+E-commerce	Online shopping platforms
+Education	Student management systems
+Social networking	User profiles and content platforms
+Healthcare	Appointment and record management
+News platforms	Publishing and content management
+Business applications	Inventory and employee management
+APIs	Backend services for mobile and web applications
+Some well-known organizations and platforms that have used Django include:
+- Instagram.
+- Pinterest.
+- Mozilla.
+- Disqus.
+7. Advantages of Django
+1. Rapid development: Provides reusable components that reduce development time.
+2. Python-based: Uses Python's readable syntax and ecosystem.
+3. Security: Offers built-in security protections.
+4. Reusability: Supports reusable applications and components.
+5. Scalability: Can support large applications with appropriate architecture and infrastructure.
+6. Versatility: Suitable for different types of web applications.
+7. Community support: Has extensive documentation and an established developer community.
+8. Django vs developing everything from scratch
+Consider building the same Student Management System.
+Feature	Core Python alone	Django
+HTTP handling	Need additional implementation/tools	Built-in request-response infrastructure
+URL routing	Need to implement/select a solution	Built-in URL dispatcher
+Database interaction	Need database libraries and SQL	Built-in ORM
+Authentication	Need to implement/select a solution	Built-in authentication framework
+Admin panel	Need to develop	Built-in admin
+HTML templates	Need to select a solution	Built-in template engine
+One clarification: Django doesn't eliminate the need to understand databases, HTTP, HTML, security or application architecture. It provides tools to implement them efficiently.
