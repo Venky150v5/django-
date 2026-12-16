@@ -1,0 +1,752 @@
+Django Environment Setup and First Django Program
+This topic covers the complete process of preparing a Django development environment, creating a Django project, understanding its configuration, starting the development server, and writing your first Django program.
+
+We'll use a College Management System as our running example.
+
+The topics we'll cover are:
+1. Installing Django
+2. Setting up a Python virtual environment
+3. Django development server
+4. Project settings
+5. Understanding manage.py
+6. Understanding settings.py
+7. Creating your first Django program
+1. Installing Django
+What is Django installation?
+Django is a Python package. Before using it, we need to install it in our Python environment.
+
+Django depends on Python, so Python must be installed first.
+
+Step 1: Check Python installation
+
+Open Command Prompt or the VS Code terminal and execute:
+python --version
+
+
+Example output:
+Python 3.12.4
+
+
+This confirms that Python is installed.
+
+If python doesn't work on your system, try:
+py --version
+
+
+Step 2: Check pip
+
+pip is Python's package installer. It downloads and installs Python libraries from the Python Package Index (PyPI).
+pip --version
+
+
+Step 3: Install Django
+pip install django
+
+
+This command downloads Django and its required dependencies and installs them into the currently active Python environment.
+
+Step 4: Verify Django installation
+django-admin --version
+
+
+Example:
+5.2.3
+
+
+The exact version depends on the version installed.
+Important commands
+Command	Purpose
+python --version	Checks Python version
+pip --version	Checks pip installation
+pip install django	Installs Django
+pip show django	Displays Django package information
+django-admin --version	Checks Django version
+pip list	Lists installed packages
+Important distinction:
+- pip installs Python packages.
+- django-admin provides Django's administrative command-line utility.
+- manage.py provides project-specific Django commands.
+2. Virtual Environment Setup
+What is a virtual environment?
+A virtual environment is an isolated Python environment that maintains separate packages and dependencies for a particular project.
+
+Imagine you are developing two projects:
+- Project A requires Django 4.2.
+- Project B requires Django 5.2.
+If both projects use the same global Python environment, package version conflicts may occur.
+
+A virtual environment helps avoid this problem by maintaining separate dependencies.
+medium.com
+
+
+Why do we need a virtual environment?
+1. Dependency isolation: Each project has its own installed packages.
+2. Version management: Different projects can use different Django versions.
+3. Avoid conflicts: Installing packages for one project does not normally affect another.
+4. Easy deployment: Dependencies can be recorded in a requirements file.
+5. Clean development: Keeps the global Python installation separate from project packages.
+Step-by-step virtual environment creation
+Step 1: Create a project folder
+mkdir college_project
+cd college_project
+
+
+- mkdir creates a directory.
+- cd changes the current working directory.
+Step 2: Create a virtual environment
+python -m venv myenv
+
+
+Understanding this command:
+Part	Meaning
+python	Runs Python
+-m	Executes a Python module
+venv	Python's built-in virtual environment module
+myenv	Name of the virtual environment folder
+This creates an environment named myenv.
+
+Step 3: Activate the virtual environment
+
+For Windows Command Prompt:
+myenv\Scripts\activate
+
+
+For Windows PowerShell:
+.\myenv\Scripts\Activate.ps1
+
+
+For Linux/macOS:
+source myenv/bin/activate
+
+
+After successful activation, the terminal usually displays:
+(myenv) C:\college_project>
+
+
+The (myenv) prefix indicates that the virtual environment is active.
+
+Step 4: Install Django inside the virtual environment
+python -m pip install django
+
+
+Now Django is installed inside myenv, rather than being installed globally.
+
+Step 5: Verify the installation
+python -m django --version
+
+
+Step 6: Deactivate the environment
+deactivate
+
+
+This exits the virtual environment and returns to the normal Python environment.
+Virtual environment workflow
+Create project folder
+
+mkdir college_project
+
+Create virtual environment
+
+python -m venv myenv
+
+Activate environment
+
+myenv\Scripts\activate
+
+Install Django
+
+python -m pip install django
+
+Ready for Django development
+
+
+3. Django Development Server
+What is a development server?
+A development server is a local web server provided by Django that allows developers to run and test their applications on their own computers.
+
+It helps us see our Django website in a browser without deploying it to a public hosting server.
+Starting the development server
+First, create a Django project if you haven't already:
+django-admin startproject college
+
+
+Move into the project directory:
+cd college
+
+
+Start the development server:
+python manage.py runserver
+
+
+Example terminal output:
+Starting development server at http://127.0.0.1:8000/
+
+
+Open this address in your browser:
+
+http://127.0.0.1:8000/
+
+You should see Django's default welcome page.
+subscription.packtpub.com
+
+
+Understanding the server address
+127.0.0.1:8000
+Part	Meaning
+127.0.0.1	Localhost (your own computer)
+8000	Default Django development server port
+Useful server commands
+Run on a different port:
+python manage.py runserver 8080
+
+
+Now access:
+http://127.0.0.1:8080/
+
+
+Run on a different local network interface:
+python manage.py runserver 0.0.0.0:8000
+
+
+This listens on all available IPv4 interfaces. It may allow other devices on your network to access the server, depending on firewall and network settings.
+
+Stop the server:
+
+Press:
+CTRL + C
+
+
+Important technical points
+- Django's development server is intended for development and testing.
+- It automatically reloads code when many Python files change.
+- It is not designed for production deployment.
+- Production applications should use a suitable production server and deployment configuration.
+4. Django Project Settings
+What are project settings?
+Project settings are configuration values that control how a Django project behaves.
+
+For example, a College Management System may need:
+- Database configuration.
+- Installed Django applications.
+- Security settings.
+- Middleware configuration.
+- Template configuration.
+- Static file configuration.
+- Time zone and language settings.
+Django stores most of these configurations in the settings.py file.
+Creating a Django project
+With your virtual environment activated, execute:
+django-admin startproject college
+
+
+This creates the following structure:
+college/
+│
+├── manage.py
+│
+└── college/
+    ├── __init__.py
+    ├── settings.py
+    ├── urls.py
+    ├── asgi.py
+    └── wsgi.py
+
+
+Here:
+- The outer college folder is the project directory.
+- The inner college folder is the Python package containing project configuration.
+- manage.py is the command-line utility used to manage the project.
+Why does Django create two folders with the same name?
+This is a common beginner question.
+
+The outer folder contains the project files and other resources.
+
+The inner folder contains Python configuration modules. It is a Python package that Django can import.
+
+They have different responsibilities, even though they share the same name.
+5. Understanding manage.py
+What is manage.py?
+manage.py is a command-line utility automatically created when we create a Django project.
+
+It allows developers to execute administrative and development commands for a particular Django project.
+
+For example:
+python manage.py runserver
+
+
+This starts the development server for the current project.
+What happens internally?
+When we execute:
+python manage.py runserver
+
+
+The following operations take place:
+1. Python executes the manage.py file.
+2. Django identifies the project's settings module.
+3. Django loads the project configuration.
+4. The command-line utility identifies the requested command (runserver).
+5. Django starts its development server.
+Understanding the actual manage.py code
+A simplified version of the automatically generated file looks like this:
+#!/usr/bin/env pythonimport osimport sysdef main():    os.environ.setdefault(        'DJANGO_SETTINGS_MODULE',        'college.settings'    )    from django.core.management import execute_from_command_line    execute_from_command_line(sys.argv)if __name__ == '__main__':    main()
+
+
+Let's understand it line by line.
+
+1. Importing modules
+import osimport sys
+
+
+- os provides functions to interact with the operating system and environment variables.
+- sys provides access to Python runtime information, including command-line arguments.
+2. Defining the main function
+def main():
+
+
+This function contains the main execution logic of the Django management utility.
+
+3. Setting the settings module
+os.environ.setdefault(    'DJANGO_SETTINGS_MODULE',    'college.settings')
+
+
+This sets an environment variable named DJANGO_SETTINGS_MODULE if it has not already been set.
+
+Its value is:
+college.settings
+
+
+This tells Django where to find the project's configuration.
+
+Here:
+- college is the inner project package.
+- settings is the Python module (settings.py).
+4. Importing the management function
+from django.core.management import execute_from_command_line
+
+
+This imports Django's function responsible for processing management commands.
+
+5. Executing the command
+execute_from_command_line(sys.argv)
+
+
+sys.argv contains the command-line arguments supplied by the user.
+
+For example, when executing:
+python manage.py runserver
+
+
+The arguments are conceptually:
+[    'manage.py',    'runserver']
+
+
+Django reads these arguments and executes the requested command.
+
+6. Main execution condition
+if __name__ == '__main__':    main()
+
+
+This ensures that main() executes when the file is run directly.
+Important manage.py commands
+Command	Purpose
+python manage.py runserver	Starts development server
+python manage.py startapp students	Creates a Django app
+python manage.py makemigrations	Generates migration files
+python manage.py migrate	Applies migrations to the database
+python manage.py createsuperuser	Creates an admin user
+python manage.py check	Checks the project for common problems
+python manage.py shell	Opens the Django interactive shell
+Remember: manage.py is not where we normally write application logic. It is used to execute commands that manage the project.
+6. Understanding settings.py
+What is settings.py?
+settings.py is the main configuration file of a Django project.
+
+It contains the settings that Django uses to determine how the application operates.
+
+For example, it controls:
+- Which applications are installed.
+- Which database is used.
+- Which middleware processes requests.
+- Where templates are located.
+- Which time zone the application uses.
+- Whether debugging is enabled.
+Let's examine the important settings.
+6.1 SECRET_KEY
+SECRET_KEY = 'django-insecure-example-key'
+
+
+The secret key is used by Django's cryptographic signing mechanisms and other security-related features.
+
+Examples include:
+- Signing session data.
+- Cryptographic signing of certain values.
+- Security-related token operations.
+Important: Never expose your production secret key publicly or commit it to a public repository.
+6.2 DEBUG
+DEBUG = True
+
+
+This controls Django's debugging mode.
+- True: Displays detailed debugging information when an error occurs.
+- False: Disables Django's detailed debug error pages.
+During development:
+DEBUG = True
+
+
+In production:
+DEBUG = False
+
+
+Detailed error pages can reveal sensitive implementation information, so production applications must not run with debug mode enabled.
+6.3 ALLOWED_HOSTS
+ALLOWED_HOSTS = []
+
+
+This setting specifies which hostnames or IP addresses are allowed to serve the Django application.
+
+For local development with DEBUG=True, an empty list is commonly sufficient.
+
+Example configuration:
+ALLOWED_HOSTS = ['example.com', 'www.example.com']
+
+
+Django checks incoming host headers against this configuration when applicable. This helps protect against certain host-header attacks.
+6.4 INSTALLED_APPS
+INSTALLED_APPS = [    'django.contrib.admin',    'django.contrib.auth',    'django.contrib.contenttypes',    'django.contrib.sessions',    'django.contrib.messages',    'django.contrib.staticfiles',]
+
+
+This setting specifies which applications are enabled in the Django project.
+
+The default Django project includes several built-in applications.
+Application	Purpose
+admin	Django administration interface
+auth	User authentication and permissions
+contenttypes	Tracks models and their content types
+sessions	Manages user sessions
+messages	Provides temporary notification messages
+staticfiles	Manages static files such as CSS and JavaScript
+When we create our own app, we generally add it here too.
+
+For example:
+INSTALLED_APPS = [    # Existing applications    'students',]
+
+
+This registers our students application with the project.
+6.5 DATABASES
+This setting configures the database used by Django.
+
+The default configuration usually uses SQLite:
+DATABASES = {    'default': {        'ENGINE': 'django.db.backends.sqlite3',        'NAME': BASE_DIR / 'db.sqlite3',    }}
+
+
+Understanding the configuration:
+- default: The primary database connection name.
+- ENGINE: Specifies the database backend.
+- NAME: Specifies the database file location.
+Django also supports databases such as PostgreSQL, MySQL and Oracle through their corresponding database backends.
+6.6 ROOT_URLCONF
+ROOT_URLCONF = 'college.urls'
+
+
+This specifies the Python module that contains the project's main URL configuration.
+
+When a browser sends a request, Django uses this URL configuration to identify which view should handle it.
+6.7 MIDDLEWARE
+MIDDLEWARE = [    'django.middleware.security.SecurityMiddleware',    'django.contrib.sessions.middleware.SessionMiddleware',    'django.middleware.common.CommonMiddleware',    'django.middleware.csrf.CsrfViewMiddleware',    'django.contrib.auth.middleware.AuthenticationMiddleware',    'django.contrib.messages.middleware.MessageMiddleware',    'django.middleware.clickjacking.XFrameOptionsMiddleware',]
+
+
+Middleware is a processing layer through which requests and responses pass.
+
+For example:
+- Security middleware provides certain security-related protections.
+- Session middleware enables session handling.
+- Authentication middleware associates users with requests.
+- CSRF middleware helps protect against Cross-Site Request Forgery.
+A simplified request-response flow is:
+Browser request
+
+Request middleware
+
+URL routing and view
+
+Response middleware
+
+Browser response
+
+
+This is a simplified illustration; middleware can process both incoming requests and outgoing responses.
+6.8 TEMPLATES
+TEMPLATES = [    {        'BACKEND': 'django.template.backends.django.DjangoTemplates',        'DIRS': [],        'APP_DIRS': True,        'OPTIONS': {            'context_processors': [                # Context processors            ],        },    },]
+
+
+This configures Django's template engine.
+
+Important values:
+- BACKEND: Identifies the template engine.
+- DIRS: Specifies additional template directories.
+- APP_DIRS: Allows Django to search for templates inside installed applications.
+- OPTIONS: Contains additional template configuration.
+6.9 LANGUAGE_CODE and TIME_ZONE
+LANGUAGE_CODE = 'en-us'TIME_ZONE = 'UTC'
+
+
+- LANGUAGE_CODE determines the default language used by Django.
+- TIME_ZONE determines the default time zone for date and time operations.
+For an application based in India, you could configure:
+TIME_ZONE = 'Asia/Kolkata'
+
+
+6.10 STATIC_URL
+STATIC_URL = 'static/'
+
+
+Static files are files such as:
+- CSS stylesheets.
+- JavaScript files.
+- Logos and icons.
+- Other frontend assets.
+STATIC_URL defines the URL prefix used to reference static files.
+7. Creating Your First Django Program
+Now let's create a simple Django application that displays:
+
+Welcome to Django Development!
+
+We will use a Python function as a view and connect it to a URL.
+Step 1: Create a Django project
+If you haven't created one already:
+django-admin startproject college
+cd college
+
+
+Step 2: Create a Django application
+Execute:
+python manage.py startapp students
+
+
+This creates a students application.
+
+Its structure looks like this:
+students/
+│
+├── migrations/
+├── __init__.py
+├── admin.py
+├── apps.py
+├── models.py
+├── tests.py
+└── views.py
+
+
+Step 3: Register the application
+Open the inner college/settings.py file.
+
+Find INSTALLED_APPS and add:
+INSTALLED_APPS = [    'django.contrib.admin',    'django.contrib.auth',    'django.contrib.contenttypes',    'django.contrib.sessions',    'django.contrib.messages',    'django.contrib.staticfiles',    'students',]
+
+
+Why do we register the application?
+
+Registration tells Django that the students application is part of our project.
+
+It allows Django to discover and integrate the app's components, including its models, migrations and application configuration.
+Step 4: Create your first view
+Open:
+students/views.py
+
+
+Initially, it contains:
+from django.shortcuts import render
+
+
+Add this code:
+from django.http import HttpResponsedef home(request):    return HttpResponse("Welcome to Django Development!")
+
+
+Let's understand it line by line.
+
+Line 1:
+from django.http import HttpResponse
+
+
+- django.http is a Django module containing HTTP-related classes.
+- HttpResponse is a class used to create an HTTP response.
+- We import it so that our view can send a response to the browser.
+Line 2:
+def home(request):
+
+
+We define a Python function named home.
+
+This function is called a Django view.
+
+The request parameter contains information about the incoming HTTP request, such as its method, headers and path.
+
+Line 3:
+return HttpResponse("Welcome to Django Development!")
+
+
+This creates an HTTP response containing our message.
+
+Django sends this response back to the browser.
+Step 5: Configure application URLs
+Inside the students folder, manually create a new Python file named:
+urls.py
+
+
+Add:
+from django.urls import pathfrom . import viewsurlpatterns = [    path('', views.home, name='home'),]
+
+
+Understanding each line:
+
+1. Import path
+from django.urls import path
+
+
+path() is used to define URL patterns.
+
+2. Import views
+from . import views
+
+
+The dot (.) means the current Python package.
+
+This imports the views.py module from the current students application.
+
+3. Define URL patterns
+urlpatterns = [    path('', views.home, name='home'),]
+
+
+Here:
+- urlpatterns is the list of URL patterns Django checks.
+- '' represents the empty path.
+- views.home specifies which view handles that path.
+- name='home' gives the URL pattern a name.
+Step 6: Connect application URLs to project URLs
+Open:
+college/urls.py
+
+
+Initially, it looks like this:
+from django.contrib import adminfrom django.urls import path
+
+
+Modify it:
+from django.contrib import adminfrom django.urls import path, includeurlpatterns = [    path('admin/', admin.site.urls),    path('', include('students.urls')),]
+
+
+Understanding the important line:
+path('', include('students.urls')),
+
+
+- include() connects the project's URL configuration to the application's URL configuration.
+- The empty prefix means the students application's URL patterns are included at the root of the website.
+Our URL routing now looks like this:
+Browser
+
+http://127.0.0.1:8000/
+
+college/urls.py
+
+Project URL configuration
+
+students/urls.py
+
+Application URL configuration
+
+students/views.py
+
+home(request)
+
+HttpResponse
+
+Welcome to Django Development!
+
+
+Step 7: Run the development server
+Execute:
+python manage.py runserver
+
+
+Open your browser:
+http://127.0.0.1:8000/
+
+
+Expected browser output
+
+Welcome to Django Development!
+First Django program
+
+Congratulations! You have created your first Django program.
+8. Complete project structure after the first program
+Your project should now look like this:
+college/
+│
+├── manage.py
+│
+├── college/
+│   ├── __init__.py
+│   ├── settings.py
+│   ├── urls.py
+│   ├── asgi.py
+│   └── wsgi.py
+│
+└── students/
+    ├── migrations/
+    │   └── __init__.py
+    ├── __init__.py
+    ├── admin.py
+    ├── apps.py
+    ├── models.py
+    ├── tests.py
+    ├── views.py
+    └── urls.py
+
+
+9. Important differences to remember
+Concept	Responsibility
+Virtual environment	Isolates project dependencies
+Django installation	Installs the Django framework
+Development server	Runs the application locally
+manage.py	Executes project management commands
+settings.py	Configures the Django project
+Project urls.py	Defines the main URL configuration
+App urls.py	Defines application-specific URL patterns
+views.py	Contains request-handling logic
+HttpResponse	Sends an HTTP response
+10. Common errors beginners encounter
+Error	Possible reason	Solution
+django-admin is not recognized	Django isn't installed in the active environment or PATH	Activate environment and install Django
+No module named django	Django isn't installed in the Python environment being used	Run python -m pip install django
+ModuleNotFoundError: No module named students	App isn't in the expected project location	Check folder structure
+No module named students.urls	App-level urls.py is missing	Create students/urls.py
+Page not found (404)	URL pattern doesn't match requested path	Check both URL configuration files
+DisallowedHost	Host isn't allowed by project settings	Configure ALLOWED_HOSTS appropriately
+Final understanding: Complete development workflow
+1. Install Python and pip
+   
+   Prepare the Python environment.
+2. Create a virtual environment
+   
+   Isolate project dependencies.
+3. Install Django
+   
+   Install the framework.
+4. Create a Django project
+   
+   django-admin startproject college
+5. Create an application
+   
+   python manage.py startapp students
+6. Configure settings and URLs
+   
+   Register the app and connect URL patterns.
+7. Write the first view
+   
+   Return an HTTP response.
+8. Run the development server
+   
+   python manage.py runserver
+9. Test in the browser
+   
+   View your first Django output.
