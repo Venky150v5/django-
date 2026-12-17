@@ -1,0 +1,665 @@
+# **Django – URL Mapping**
+
+Your syllabus contains three concepts:
+
+1. URL Dispatcher
+2. Including App URLs
+3. Dynamic URLs with Parameters
+
+We will learn them in this order because each concept depends on the previous one. We'll use a **College Management System** as our practical example.
+
+# **1. What is URL Mapping in Django?**
+
+Imagine a college management website with these pages:
+
+| URL              | Expected page                 |
+| ---------------- | ----------------------------- |
+| `/`              | Home page                     |
+| `/students/`     | Student list                  |
+| `/students/add/` | Add student                   |
+| `/students/25/`  | Details of student with ID 25 |
+| `/faculty/`      | Faculty list                  |
+
+When a user enters a URL in the browser, Django must identify which Python view should handle that request.
+
+This process is called **URL Mapping** or **URL Routing**.
+
+**Definition:** URL mapping is the process of connecting a URL pattern to a particular view function or class in a Django application.
+
+For example:
+
+```
+path('students/', views.student_list)
+```
+
+This tells Django:
+
+"When someone requests `/students/`, execute the `student_list` view."
+
+## **1.1 What is a URL Dispatcher?**
+
+A URL Dispatcher is Django's mechanism for examining incoming URLs and determining which view should process the request.
+
+The main file responsible for defining URL patterns is:
+
+`urls.py`
+
+Django uses a component called the **URL Resolver** to match incoming request paths against the configured URL patterns.
+
+### **Internal execution flow**
+
+**1. Browser**
+
+User requests `/students/`
+
+**2. Django receives HTTP request**
+
+Request enters Django's request handling system
+
+**3. URL Dispatcher / Resolver**
+
+Checks URL patterns in order
+
+**4. Matching View**
+
+Executes `student_list(request)`
+
+**5. HTTP Response**
+
+Browser receives the response
+
+### **Let's implement URL mapping**
+
+Suppose your Django project is named `CollegeProject` and your application is named `students`.
+
+Your project structure:
+
+```
+CollegeProject/
+│
+├── manage.py
+│
+└── CollegeProject/
+    ├── __init__.py
+    ├── settings.py
+    └── urls.py
+```
+
+Open the project-level `urls.py`.
+
+**File:&#x20;**`CollegeProject/urls.py`
+
+```
+from django.contrib import adminfrom django.urls import pathfrom students import viewsurlpatterns = [    path('admin/', admin.site.urls),    path('students/', views.student_list),]
+```
+
+Now create the view.
+
+**File:&#x20;**`students/views.py`
+
+```
+from django.http import HttpResponsedef student_list(request):    return HttpResponse("Welcome to Student List")
+```
+
+When you visit:
+
+```
+http://127.0.0.1:8000/students/
+```
+
+You will see:
+
+```
+Welcome to Student List
+```
+
+### **Understanding&#x20;**`path()`
+
+```
+path('students/', views.student_list)
+```
+
+The `path()` function accepts three important arguments:
+
+```
+path(route, view, kwargs=None, name=None)
+```
+
+| Argument | Meaning                                          |
+| -------- | ------------------------------------------------ |
+| `route`  | URL pattern to match                             |
+| `view`   | Function or callable that handles the request    |
+| `kwargs` | Optional additional arguments passed to the view |
+| `name`   | Optional unique name for the URL pattern         |
+
+For example:
+
+```
+path('students/', views.student_list, name='student_list')
+```
+
+Here, `student_list` is the name assigned to this URL pattern. We can use it to refer to this URL elsewhere without hardcoding its full path.
+
+### **How does Django find the matching URL?**
+
+Django checks URL patterns in the order they appear in `urlpatterns`.
+
+For example:
+
+```
+urlpatterns = [    path('home/', views.home),    path('students/', views.student_list),    path('faculty/', views.faculty_list),]
+```
+
+If the user requests `/faculty/`, Django checks the patterns until it finds a match.
+
+If no pattern matches, Django normally returns a 404 Not Found response.
+
+**Important technical term: URLconf**
+
+URLconf means URL Configuration. It is the Python configuration that defines URL patterns and maps them to views.
+
+# **2. Including App URLs**
+
+Now imagine your college project becomes larger.
+
+You have different applications:
+
+- Students
+- Faculty
+- Attendance
+- Exams
+- Fees
+
+If you put every URL pattern inside one project-level `urls.py`, that file becomes difficult to maintain.
+
+Django solves this using `include()`.
+
+## **2.1 What is&#x20;**`include()`**?**
+
+`include()` is a function provided by `django.urls` that allows the project-level URL configuration to delegate URL matching to another URL configuration, usually belonging to an application.
+
+In simple terms:
+
+**Project URLs → App URLs → Views**
+
+### **Step 1: Create an application**
+
+```
+python manage.py startapp students
+```
+
+### **Step 2: Register the application**
+
+Open `settings.py`.
+
+```
+INSTALLED_APPS = [    'django.contrib.admin',    'django.contrib.auth',    'django.contrib.contenttypes',    'django.contrib.sessions',    'django.contrib.messages',    'django.contrib.staticfiles',    'students',]
+```
+
+This makes Django recognize your application.
+
+### **Step 3: Create app-level&#x20;**`urls.py`
+
+Django does not automatically create this file when you run `startapp`.
+
+Create it manually:
+
+**File:&#x20;**`students/urls.py`
+
+```
+from django.urls import pathfrom . import viewsurlpatterns = [    path('', views.student_list, name='student_list'),    path('add/', views.add_student, name='add_student'),]
+```
+
+Here:
+
+- `from . import views` imports the views module from the current application.
+- `.` means the current Python package.
+- `''` represents the root path within this application's URL prefix.
+- `'add/'` represents the add-student path within this application's URL prefix.
+
+### **Step 4: Include app URLs in project URLs**
+
+Open:
+
+**File:&#x20;**`CollegeProject/urls.py`
+
+```
+from django.contrib import adminfrom django.urls import path, includeurlpatterns = [    path('admin/', admin.site.urls),    path('students/', include('students.urls')),]
+```
+
+Notice:
+
+```
+include('students.urls')
+```
+
+This tells Django to delegate the remaining URL matching to `students/urls.py`.
+
+### **Step 5: Create views**
+
+**File:&#x20;**`students/views.py`
+
+```
+from django.http import HttpResponsedef student_list(request):    return HttpResponse("Student List")def add_student(request):    return HttpResponse("Add Student")
+```
+
+### **Final URL mapping**
+
+**Project-level&#x20;**`CollegeProject/urls.py`
+
+`/students/`
+
+`include('students.urls')`
+
+**Application-level&#x20;**`students/urls.py`
+
+`/` → `student_list()`
+
+`/add/` → `add_student()`
+
+The final URLs are:
+
+| Browser URL      | App URL pattern | View             |
+| ---------------- | --------------- | ---------------- |
+| `/students/`     | `''`            | `student_list()` |
+| `/students/add/` | `'add/'`        | `add_student()`  |
+
+### **How does Django combine these URLs?**
+
+This is an important concept.
+
+Project-level pattern:
+
+```
+path('students/', include('students.urls'))
+```
+
+App-level pattern:
+
+```
+path('add/', views.add_student)
+```
+
+Django combines the two:
+
+```
+/students/ + add/ = /students/add/
+```
+
+The prefix is consumed by the project URL resolver before the remaining path is matched against the app's URL patterns.
+
+### **Why is this useful?**
+
+1. **Modularity:** Each application manages its own URLs.
+2. **Maintainability:** You don't need to put every URL in one file.
+3. **Reusability:** Applications can be reused in other Django projects.
+4. **Scalability:** Large applications can organize their URL configurations independently.
+
+# **3. Dynamic URLs with Parameters**
+
+So far, we have used fixed URLs.
+
+For example:
+
+```
+/students/
+/students/add/
+```
+
+But consider a real college management system.
+
+You have thousands of students:
+
+```
+/students/1/
+/students/2/
+/students/3/
+/students/4/
+```
+
+Do you need to create a separate URL pattern for every student?
+
+No.
+
+Django supports **dynamic URL patterns**, where a part of the URL is captured and passed to the view as an argument.
+
+## **3.1 What is a Dynamic URL?**
+
+A dynamic URL is a URL pattern containing variable parts whose values can change depending on the request.
+
+For example:
+
+```
+/students/25/
+```
+
+Here, `25` is a dynamic value representing the student's ID.
+
+We can capture that value and use it inside our view.
+
+### **Step 1: Define the dynamic URL**
+
+**File:&#x20;**`students/urls.py`
+
+```
+from django.urls import pathfrom . import viewsurlpatterns = [    path('<int:id>/', views.student_detail, name='student_detail'),]
+```
+
+Understand this carefully:
+
+```
+<int:id>
+```
+
+It has two parts:
+
+- `int`: A path converter that accepts an integer.
+- `id`: The name of the captured value.
+
+This means Django accepts URLs such as:
+
+```
+/students/1/
+/students/25/
+/students/100/
+```
+
+But a URL such as:
+
+```
+/students/abc/
+```
+
+will not match this integer converter.
+
+### **Step 2: Receive the parameter in the view**
+
+**File:&#x20;**`students/views.py`
+
+```
+from django.http import HttpResponsedef student_detail(request, id):    return HttpResponse(f"Student ID is {id}")
+```
+
+When the browser requests:
+
+```
+/students/25/
+```
+
+The output is:
+
+```
+Student ID is 25
+```
+
+### **How does this work internally?**
+
+Let's trace the execution.
+
+**Browser request**
+
+`/students/25/`
+
+**Project URL resolver**
+
+Matches `students/` and delegates to app URLs.
+
+**App URL resolver**
+
+Matches `<int:id>/`
+
+Captures `25` as integer `id`.
+
+**View execution**
+
+`student_detail(request, id=25)`
+
+**HTTP Response**
+
+`Student ID is 25`
+
+The key point is that Django extracts the value from the URL and passes it to the view as a keyword argument.
+
+## **3.2 Django URL Path Converters**
+
+Django provides built-in path converters to capture different types of values.
+
+| Converter | Accepts                                   | Example                      |
+| --------- | ----------------------------------------- | ---------------------------- |
+| `str`     | Non-empty string excluding `/`            | `students/Venkatesh/`        |
+| `int`     | Positive integer                          | `students/25/`               |
+| `slug`    | Letters, numbers, hyphens and underscores | `courses/python-basics/`     |
+| `uuid`    | UUID values                               | A UUID-based URL             |
+| `path`    | Non-empty string including `/`            | `files/documents/report.pdf` |
+
+### **Example 1: Integer converter**
+
+```
+path('<int:id>/', views.student_detail)
+```
+
+View:
+
+```
+def student_detail(request, id):    return HttpResponse(f"Student ID: {id}")
+```
+
+URL:
+
+```
+/students/25/
+```
+
+Output:
+
+```
+Student ID: 25
+```
+
+### **Example 2: String converter**
+
+```
+path('<str:name>/', views.student_profile)
+```
+
+View:
+
+```
+def student_profile(request, name):    return HttpResponse(f"Student Name: {name}")
+```
+
+URL:
+
+```
+/students/Venkatesh/
+```
+
+Output:
+
+```
+Student Name: Venkatesh
+```
+
+### **Example 3: Multiple parameters**
+
+You can capture multiple dynamic values in one URL.
+
+```
+path(    '<int:id>/<str:name>/',    views.student_info,    name='student_info')
+```
+
+View:
+
+```
+def student_info(request, id, name):    return HttpResponse(        f"Student ID: {id}, Name: {name}"    )
+```
+
+URL:
+
+```
+/students/25/Venkatesh/
+```
+
+Output:
+
+```
+Student ID: 25, Name: Venkatesh
+```
+
+Notice that the names in the URL pattern and view function must match.
+
+# **4. Combining all three concepts into one application**
+
+Let's build a small URL configuration for the College Management System.
+
+**Project-level&#x20;**`CollegeProject/urls.py`
+
+```
+from django.contrib import adminfrom django.urls import path, includeurlpatterns = [    path('admin/', admin.site.urls),    path('students/', include('students.urls')),]
+```
+
+**App-level&#x20;**`students/urls.py`
+
+```
+from django.urls import pathfrom . import viewsurlpatterns = [    path('', views.student_list, name='student_list'),    path('add/', views.add_student, name='add_student'),    path('<int:id>/', views.student_detail, name='student_detail'),    path('<int:id>/edit/', views.edit_student, name='edit_student'),]
+```
+
+**File:&#x20;**`students/views.py`
+
+```
+from django.http import HttpResponsedef student_list(request):    return HttpResponse("All Students")def add_student(request):    return HttpResponse("Add Student")def student_detail(request, id):    return HttpResponse(f"Student Details: {id}")def edit_student(request, id):    return HttpResponse(f"Edit Student: {id}")
+```
+
+### **Test these URLs**
+
+| URL                  | Expected output     |
+| -------------------- | ------------------- |
+| `/students/`         | All Students        |
+| `/students/add/`     | Add Student         |
+| `/students/25/`      | Student Details: 25 |
+| `/students/25/edit/` | Edit Student: 25    |
+
+**Important:** URL patterns are checked in order. In this example, the `add/` route is listed before the integer route. That is a good practice because it keeps fixed routes ahead of potentially overlapping dynamic routes.
+
+# **5. Important technical concepts to remember**
+
+| Technical term | Meaning                                                   |
+| -------------- | --------------------------------------------------------- |
+| URL Mapping    | Connecting URLs to views                                  |
+| URL Dispatcher | Mechanism that directs requests to views                  |
+| URL Resolver   | Component that matches request paths against URL patterns |
+| URLconf        | Python URL configuration                                  |
+| `urlpatterns`  | List of URL patterns                                      |
+| `path()`       | Defines a URL pattern                                     |
+| `include()`    | Delegates URL matching to another URLconf                 |
+| Dynamic URL    | URL containing variable values                            |
+| Path Converter | Defines the type of value captured from a URL             |
+| URL Parameter  | Value extracted from the URL and passed to a view         |
+
+## **Common mistakes and their solutions**
+
+**1. Forgetting to import&#x20;**`include()`
+
+Incorrect:
+
+```
+from django.urls import path
+```
+
+Correct:
+
+```
+from django.urls import path, include
+```
+
+**2. Forgetting to create app-level&#x20;**`urls.py`
+
+Django doesn't create it automatically. Create it manually inside the application directory.
+
+**3. Forgetting to register the application**
+
+Add the application to `INSTALLED_APPS` when using Django's app discovery features.
+
+**4. Incorrect view parameter names**
+
+URL:
+
+```
+path('<int:id>/', views.student_detail)
+```
+
+Incorrect view:
+
+```
+def student_detail(request, student_id):    pass
+```
+
+Correct view:
+
+```
+def student_detail(request, id):    pass
+```
+
+**5. Forgetting the trailing slash**
+
+If your pattern is:
+
+```
+path('students/', views.student_list)
+```
+
+The matching URL includes the trailing slash. Django's `APPEND_SLASH` behavior may redirect slashless URLs when the required middleware and settings are enabled, but don't rely on that instead of defining and using consistent URLs.
+
+# **6. Check your understanding**
+
+Try these three questions to verify that you understand the execution process.
+
+**Knowledge check**
+
+0/3 answered
+
+**1. Which function is used to include an application's URL configuration in the project URL configuration?**
+
+path()
+
+include()
+
+render()
+
+redirect()
+
+**2. What does \`\<int:id>\` do in a Django URL pattern?**
+
+Creates a database ID
+
+Captures an integer from the URL
+
+Converts the view into a class
+
+Creates a new URL
+
+**3. For \`/students/25/\`, what argument does the view receive from \`\<int:id>\`?**
+
+'students'
+
+'25' as a string
+
+25 as an integer
+
+The entire URL
+
+Submit answers
+
+## **Final teaching summary**
+
+If you need to explain this topic to students, remember this simple distinction:
+
+- **URL Dispatcher:** Determines which view handles a request.
+- **Including App URLs:** Separates URL configurations into individual applications using `include()`.
+- **Dynamic URLs:** Capture changing values from the URL using converters such as `int`, `str`, and `slug`, then pass those values to views.
+
+The complete request flow is:
+
+`Browser → Project URLs → App URLs → View → HTTP Response`
+
+This is the foundation of how Django handles URL routing.
