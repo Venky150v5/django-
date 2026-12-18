@@ -1,0 +1,466 @@
+# **Django – Page Redirection (**`redirect()`**&#x20;Function)**
+
+Let's understand how Django redirects a user from one page to another using the `redirect()` function.
+
+We'll use our College Management System as an example.
+
+## **1. What is Page Redirection?**
+
+Imagine a student visits a college website and submits an admission form.
+
+After successfully submitting the form, instead of displaying the same form again, we want to send the student to a success page.
+
+For example:
+
+```
+Student submits admission form
+             |
+             v
+      Django processes form
+             |
+             v
+      Form submitted successfully
+             |
+             v
+       Redirect to success page
+```
+
+This process is called **Page Redirection**.
+
+**Definition:** Page redirection is the process of instructing a browser to navigate from its current URL to another URL.
+
+In Django, we commonly perform this operation using the `redirect()` function.
+
+## **2. What is the&#x20;**`redirect()`**&#x20;Function?**
+
+`redirect()` is a shortcut function provided by Django in the `django.shortcuts` module.
+
+It generates an HTTP redirect response that instructs the browser to request another URL.
+
+Syntax:
+
+```
+redirect(to, *args, permanent=False, **kwargs)
+```
+
+Let's understand its important arguments:
+
+| Argument    | Meaning                                        |
+| ----------- | ---------------------------------------------- |
+| `to`        | Destination URL, view name, or model object    |
+| `args`      | Positional arguments for resolving a named URL |
+| `permanent` | Determines whether the redirect is permanent   |
+
+By default, `permanent=False`, which produces a temporary redirect.
+
+### **Basic example**
+
+```
+from django.shortcuts import redirectdef home(request):    return redirect('/students/')
+```
+
+When a user visits the home page, Django instructs the browser to navigate to:
+
+```
+/students/
+```
+
+**Important:** `redirect()` does not directly render the destination page. It sends a redirect response to the browser, which then makes another HTTP request.
+
+# **3. Different ways to use&#x20;**`redirect()`
+
+There are three commonly useful approaches.
+
+## **3.1 Redirect using a URL**
+
+You can directly provide the destination URL.
+
+```
+from django.shortcuts import redirectdef home(request):    return redirect('/students/')
+```
+
+Here:
+
+- `/students/` is the destination URL.
+- Django creates a redirect response.
+- The browser receives the response and requests `/students/`.
+
+This approach is simple, but hardcoding URLs can create maintenance problems.
+
+For example, if you change `/students/` to `/all-students/`, you must update every hardcoded reference.
+
+## **3.2 Redirect using a URL name**
+
+This is generally the preferred approach in Django.
+
+First, define a named URL pattern.
+
+**students/urls.py**
+
+```
+from django.urls import pathfrom . import viewsurlpatterns = [    path('', views.student_list, name='student_list'),    path('success/', views.success, name='success'),]
+```
+
+Now redirect using the URL name:
+
+**students/views.py**
+
+```
+from django.shortcuts import redirectdef home(request):    return redirect('student_list')
+```
+
+Django uses the URL resolver to find the URL associated with `student_list`.
+
+If the project-level URL configuration includes:
+
+```
+path('students/', include('students.urls'))
+```
+
+Then the resulting destination is:
+
+```
+/students/
+```
+
+### **Why use URL names?**
+
+Suppose you change:
+
+```
+path('', views.student_list, name='student_list')
+```
+
+to:
+
+```
+path('all/', views.student_list, name='student_list')
+```
+
+You don't need to change:
+
+```
+return redirect('student_list')
+```
+
+Django resolves the new URL automatically.
+
+This is called **URL reversing**: generating a URL from its assigned name.
+
+## **3.3 Redirect using a dynamic URL**
+
+Suppose you want to redirect a user to a particular student's profile.
+
+Your URL pattern:
+
+```
+path(    '<int:id>/',    views.student_detail,    name='student_detail')
+```
+
+Your view:
+
+```
+from django.shortcuts import redirectdef home(request):    return redirect('student_detail', id=25)
+```
+
+Django resolves the named URL with the supplied parameter.
+
+Destination:
+
+```
+/students/25/
+```
+
+You can also use positional arguments:
+
+```
+return redirect('student_detail', 25)
+```
+
+The positional argument corresponds to the captured parameter in the URL pattern.
+
+# **4. Understanding HTTP Redirect Status Codes**
+
+Now let's understand what happens internally when Django executes `redirect()`.
+
+A redirect is an HTTP response containing a status code and a `Location` header.
+
+For example, a temporary redirect might look conceptually like this:
+
+```
+HTTP/1.1 302 Found
+Location: /students/
+```
+
+Let's understand the important redirect status codes.
+
+| Status code | Meaning                    | Django usage                                |
+| ----------- | -------------------------- | ------------------------------------------- |
+| 301         | Moved Permanently          | `permanent=True`                            |
+| 302         | Found (temporary redirect) | Default `redirect()`                        |
+| 303         | See Other                  | Use `HttpResponseSeeOther` when appropriate |
+| 307         | Temporary Redirect         | `HttpResponseTemporaryRedirect`             |
+| 308         | Permanent Redirect         | `HttpResponsePermanentRedirect`             |
+
+### **Temporary redirect**
+
+```
+return redirect('student_list')
+```
+
+By default, Django uses HTTP 302.
+
+It tells the browser that the requested resource is temporarily available at another location.
+
+### **Permanent redirect**
+
+```
+return redirect('student_list', permanent=True)
+```
+
+This generates HTTP 301.
+
+It tells the browser that the resource has permanently moved.
+
+**Important:** Permanent redirects may be cached by browsers and intermediaries. Use them when the URL really has changed permanently, not simply because a user submitted a form.
+
+# **5. Internal Execution of&#x20;**`redirect()`
+
+This is particularly important to understand when teaching Django.
+
+Consider this view:
+
+```
+from django.shortcuts import redirectdef add_student(request):    return redirect('student_list')
+```
+
+Suppose the browser requests:
+
+```
+/students/add/
+```
+
+What happens?
+
+**1. Browser**
+
+Requests `/students/add/`
+
+**2. URL Dispatcher**
+
+Matches the add_student view
+
+**3. View executes**
+
+`return redirect('student_list')`
+
+**4. Django creates redirect response**
+
+HTTP 302 + Location header
+
+**5. Browser receives response**
+
+Reads the Location header
+
+**6. Browser makes a new request**
+
+Requests `/students/`
+
+**7. Destination view executes**
+
+Student list page is displayed
+
+Notice something important:
+
+**A redirect involves two HTTP requests.**
+
+1. The original request to `/students/add/`.
+2. The new request to `/students/`.
+
+This is different from `render()`.
+
+| `render()`                           | `redirect()`                     |
+| ------------------------------------ | -------------------------------- |
+| Renders a template                   | Sends a redirect response        |
+| Usually one HTTP request             | Usually two HTTP requests        |
+| Returns rendered HTML                | Returns a redirect response      |
+| Browser remains at the requested URL | Browser navigates to another URL |
+
+# **6. Practical Example – Redirect After Form Submission**
+
+Let's implement a real-world example.
+
+Suppose a student submits an admission form. After submission, we redirect them to a success page.
+
+### **Step 1: Create URL patterns**
+
+**students/urls.py**
+
+```
+from django.urls import pathfrom . import viewsurlpatterns = [    path('admission/', views.admission, name='admission'),    path('success/', views.success, name='success'),]
+```
+
+### **Step 2: Create views**
+
+**students/views.py**
+
+```
+from django.shortcuts import render, redirectfrom django.http import HttpResponsedef admission(request):    if request.method == 'POST':        name = request.POST.get('name')        # Process admission details here        return redirect('success')    return render(request, 'students/admission.html')def success(request):    return HttpResponse("Admission submitted successfully!")
+```
+
+### **Step 3: Create the HTML form**
+
+**students/templates/students/admission.html**
+
+```
+<!DOCTYPE html>
+<html>
+<body>
+
+    <h2>College Admission Form</h2>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <label>Student Name:</label>
+
+        <input type="text" name="name" required>
+
+        <button type="submit">Submit Admission</button>
+
+    </form>
+
+</body>
+</html>
+```
+
+### **Execution**
+
+1. Student opens `/students/admission/`.
+2. Django displays the admission form.
+3. Student enters their name.
+4. Student submits the form using POST.
+5. Django processes the submitted data.
+6. Django executes `redirect('success')`.
+7. Browser makes a GET request to `/students/success/`.
+8. Success message appears.
+
+This is a common real-world use of redirection.
+
+**Technical concept: Post/Redirect/Get (PRG) pattern**
+
+This example follows the Post/Redirect/Get pattern.
+
+PRG is a web development pattern in which:
+
+- POST submits data to the server.
+- Redirect sends the browser to another URL.
+- GET retrieves the resulting page.
+
+It helps prevent accidental duplicate form submissions when users refresh the resulting page.
+
+# **7. Redirecting to External Websites**
+
+Django can also redirect users to external URLs.
+
+Example:
+
+```
+from django.shortcuts import redirectdef google(request):    return redirect('https://www.google.com/')
+```
+
+When the user visits this view, the browser is redirected to Google.
+
+**Security warning:** If your redirect destination comes from user input, validate and restrict it to trusted destinations. Otherwise, your website may become vulnerable to an open redirect attack.
+
+# **8. Common Errors**
+
+| Error                       | Reason                                            | Solution                             |
+| --------------------------- | ------------------------------------------------- | ------------------------------------ |
+| `NoReverseMatch`            | URL name doesn't exist or arguments are incorrect | Check URL name and parameters        |
+| `ImportError`               | Missing redirect import                           | Import from `django.shortcuts`       |
+| `404 Not Found`             | Destination URL doesn't match any pattern         | Verify destination URL configuration |
+| Redirect loop               | Pages continuously redirect to each other         | Check redirect conditions            |
+| Open redirect vulnerability | Untrusted user input controls destination         | Validate redirect destinations       |
+
+# **9. Important Technical Terms**
+
+| Term              | Meaning                                                     |
+| ----------------- | ----------------------------------------------------------- |
+| Redirection       | Moving browser navigation to another URL                    |
+| `redirect()`      | Django shortcut for generating a redirect response          |
+| HTTP 301          | Permanent redirect                                          |
+| HTTP 302          | Temporary redirect                                          |
+| Location Header   | HTTP response header specifying destination                 |
+| URL Reversing     | Generating a URL using its name                             |
+| PRG Pattern       | Post/Redirect/Get                                           |
+| Browser Request   | HTTP request sent by the browser                            |
+| Redirect Response | HTTP response instructing the browser to navigate elsewhere |
+
+## **10. Knowledge Check**
+
+**Test your understanding**
+
+4/4 answered
+
+**1. Which HTTP status code does Django's redirect() use by default?**
+
+200
+
+301
+
+302
+
+404
+
+**Correct**
+
+The default is 302 Found, a temporary redirect.
+
+**2. What does redirect('student_list') use to find the destination URL?**
+
+Template name
+
+Named URL pattern
+
+Database table
+
+Static file
+
+**Correct**
+
+Django uses URL reversing to resolve the named URL pattern.
+
+**3. How many HTTP requests normally occur during a browser redirect?**
+
+One
+
+Two
+
+Three
+
+Zero
+
+**Correct**
+
+The browser makes the original request and then a second request to the destination.
+
+**4. What does the PRG pattern stand for?**
+
+Python Request Generation
+
+Post/Redirect/Get
+
+Page Render Gateway
+
+Post/Response/Get
+
+**Correct**
+
+PRG means Post/Redirect/Get and helps avoid duplicate form submissions on refresh.
+
+**Your score: 4/4**
+
+Try again
+
+**Final concept to remember:** `redirect()` does not display the destination page itself. It tells the browser where to go next through an HTTP redirect response. The browser then sends a new request to that destination.
