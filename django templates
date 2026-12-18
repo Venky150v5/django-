@@ -1,0 +1,1344 @@
+# **Django – Template System**
+
+Your syllabus contains four main concepts:
+
+1. Template Engine
+2. Template Inheritance
+3. Template Tags and Filters
+4. Static Files
+
+We'll study them in this order because understanding how Django processes a template makes inheritance, tags, filters, and static files easier to understand.
+
+We'll continue using our **College Management System** as the practical example.
+
+# **1. What is the Django Template System?**
+
+Imagine you are building a college management website.
+
+You want to display:
+
+- A home page.
+- A list of students.
+- Student details.
+- Faculty information.
+- Attendance records.
+
+You could write HTML directly inside Python views using `HttpResponse`, but that would make your code difficult to maintain.
+
+For example:
+
+```
+def home(request):    return HttpResponse("""        <html>            <body>                <h1>Welcome to College</h1>            </body>        </html>    """)
+```
+
+This works, but imagine writing hundreds of lines of HTML inside Python functions.
+
+It creates several problems:
+
+- Python logic and HTML become mixed.
+- Designers cannot easily work on HTML separately.
+- Reusing common page layouts becomes difficult.
+- Maintaining large applications becomes complicated.
+
+Django solves this using its **Template System**.
+
+**Definition:** Django's Template System allows developers to create dynamic HTML pages by combining HTML templates with data supplied by Python views.
+
+Instead of writing HTML inside views, we create separate `.html` files and pass data to them.
+
+For example:
+
+```
+def home(request):    return render(request, 'home.html', {        'college_name': 'ABC Engineering College'    })
+```
+
+Template:
+
+```
+<h1>Welcome to {{ college_name }}</h1>
+```
+
+Output:
+
+```
+Welcome to ABC Engineering College
+```
+
+Notice that `{{ college_name }}` is replaced with the actual value supplied by the view.
+
+This is called **Template Rendering**.
+
+## **1.1 Where does the Template System fit in MVT?**
+
+Remember the MVT architecture:
+
+- Model: Handles data.
+- View: Handles application logic.
+- Template: Handles presentation.
+
+**Browser**
+
+Requests a page
+
+**View (**`views.py`**)**
+
+Prepares data and calls render()
+
+**Template Engine**
+
+Processes HTML, template tags, filters and context
+
+**Rendered HTML**
+
+Dynamic values are replaced with actual content
+
+**Browser displays the page**
+
+Important distinction: The template engine runs on the server. The browser receives the rendered HTML, not the original Django template instructions.
+
+# **2. Template Engine**
+
+## **2.1 What is a Template Engine?**
+
+A template engine is a software component that takes a template file and data, processes the template instructions, and produces the final output.
+
+Django includes its own built-in template engine called:
+
+**Django Template Language (DTL)**
+
+DTL allows us to:
+
+- Display dynamic data.
+- Perform conditional rendering.
+- Iterate through collections.
+- Reuse templates.
+- Apply filters to values.
+- Load static resources.
+
+For example:
+
+```
+<h1>Hello {{ name }}</h1>
+```
+
+Here:
+
+- HTML provides the page structure.
+- `{{ name }}` is a DTL variable expression.
+- Django replaces it with a value from the template context.
+
+## **2.2 What is Template Context?**
+
+Context is the data dictionary passed from a view to a template.
+
+Example:
+
+**views.py**
+
+```
+from django.shortcuts import renderdef home(request):    context = {        'name': 'Venkatesh',        'age': 21,        'department': 'CSE'    }    return render(request, 'home.html', context)
+```
+
+**home.html**
+
+```
+<h1>Student Information</h1>
+
+<p>Name: {{ name }}</p>
+<p>Age: {{ age }}</p>
+<p>Department: {{ department }}</p>
+```
+
+Output:
+
+```
+Student Information
+
+Name: Venkatesh
+Age: 21
+Department: CSE
+```
+
+### **How does this work internally?**
+
+Let's understand the execution:
+
+**Step 1:** Browser requests `/home/`.
+
+**Step 2:** Django URL dispatcher identifies the corresponding view.
+
+**Step 3:** The view executes and creates a Python dictionary.
+
+```
+context = {    'name': 'Venkatesh',    'age': 21}
+```
+
+**Step 4:** The view calls:
+
+```
+return render(request, 'home.html', context)
+```
+
+**Step 5:** Django's rendering system locates and loads `home.html`.
+
+**Step 6:** The template engine resolves the variables against the context.
+
+For example:
+
+```
+{{ name }}
+```
+
+becomes:
+
+```
+Venkatesh
+```
+
+**Step 7:** Django produces the final HTML and returns it as an HTTP response.
+
+## **2.3 Template configuration in settings.py**
+
+Django configures its template engine through the `TEMPLATES` setting.
+
+A typical configuration looks like this:
+
+```
+TEMPLATES = [    {        'BACKEND': 'django.template.backends.django.DjangoTemplates',        'DIRS': [],        'APP_DIRS': True,        'OPTIONS': {            'context_processors': [                'django.template.context_processors.request',                'django.contrib.auth.context_processors.auth',                'django.contrib.messages.context_processors.messages',            ],        },    },]
+```
+
+Let's understand the important properties.
+
+| Setting              | Purpose                                                   |
+| -------------------- | --------------------------------------------------------- |
+| `BACKEND`            | Identifies the template engine                            |
+| `DIRS`               | Specifies additional template directories                 |
+| `APP_DIRS`           | Enables template discovery inside installed applications  |
+| `OPTIONS`            | Provides additional engine configuration                  |
+| `context_processors` | Makes commonly needed data available in template contexts |
+
+### **What is&#x20;**`APP_DIRS`**?**
+
+Suppose your application has this structure:
+
+```
+students/
+    templates/
+        students/
+            home.html
+```
+
+When `APP_DIRS=True`, Django can discover templates inside the `templates` directory of installed applications.
+
+### **What is&#x20;**`DIRS`**?**
+
+Suppose you create a common templates folder at the project level:
+
+```
+CollegeProject/
+│
+├── templates/
+│   ├── base.html
+│   └── home.html
+│
+├── students/
+│
+└── manage.py
+```
+
+You can configure it like this:
+
+```
+'DIRS': [BASE_DIR / 'templates'],
+```
+
+Now Django can search that project-level templates directory as well.
+
+**Important:** `APP_DIRS=True` and `DIRS` solve different template-discovery needs. They can be used together.
+
+## **2.4 What happens if Django cannot find a template?**
+
+You may encounter:
+
+```
+TemplateDoesNotExist
+```
+
+Common causes:
+
+- Incorrect template filename.
+- Incorrect directory structure.
+- Application missing from `INSTALLED_APPS` when relying on app template discovery.
+- Incorrect `DIRS` configuration.
+
+# **3. Template Inheritance**
+
+This is one of the most important features of Django's template system.
+
+## **3.1 Why do we need Template Inheritance?**
+
+Imagine your college website has five pages:
+
+- Home
+- Students
+- Faculty
+- Attendance
+- Exams
+
+Every page should have the same:
+
+- Navigation bar.
+- Header.
+- Sidebar.
+- Footer.
+- Common CSS and JavaScript references.
+
+Without template inheritance, you might write the same HTML structure in all five files.
+
+For example:
+
+```
+<!-- home.html -->
+<html>
+<body>
+    <nav>College Navigation</nav>
+    <h1>Home Page</h1>
+    <footer>College Footer</footer>
+</body>
+</html>
+```
+
+```
+<!-- students.html -->
+<html>
+<body>
+    <nav>College Navigation</nav>
+    <h1>Students Page</h1>
+    <footer>College Footer</footer>
+</body>
+</html>
+```
+
+Notice the duplication.
+
+If you change the navigation bar, you must update every page.
+
+Django solves this with **Template Inheritance**.
+
+**Definition:** Template inheritance is a mechanism that allows one template to reuse the structure and content of another template while overriding specific sections.
+
+In simple words:
+
+Create one common parent template and allow multiple child templates to use it.
+
+## **3.2 Parent Template**
+
+Create:
+
+`templates/base.html`
+
+```
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{% block title %}College Website{% endblock %}</title>
+</head>
+
+<body>
+
+    <header>
+        <h1>ABC Engineering College</h1>
+    </header>
+
+    <nav>
+        <a href="/">Home</a>
+        <a href="/students/">Students</a>
+        <a href="/faculty/">Faculty</a>
+    </nav>
+
+    <main>
+        {% block content %}
+
+        {% endblock %}
+    </main>
+
+    <footer>
+        <p>Copyright 2026 College Website</p>
+    </footer>
+
+</body>
+</html>
+```
+
+This is called the **Parent Template** or **Base Template**.
+
+Notice these statements:
+
+```
+{% block title %}
+{% endblock %}
+```
+
+and:
+
+```
+{% block content %}
+{% endblock %}
+```
+
+These are called template block tags.
+
+They define sections that child templates can replace.
+
+## **3.3 Child Template**
+
+Create:
+
+`templates/home.html`
+
+```
+{% extends 'base.html' %}
+
+{% block title %}
+Home Page
+{% endblock %}
+
+{% block content %}
+
+<h2>Welcome to our College</h2>
+
+<p>This is the home page.</p>
+
+{% endblock %}
+```
+
+Let's understand each line.
+
+**1.**
+
+```
+{% extends 'base.html' %}
+```
+
+This tells Django that the current template inherits from `base.html`.
+
+**2.**
+
+```
+{% block title %}
+Home Page
+{% endblock %}
+```
+
+This overrides the parent's `title` block.
+
+**3.**
+
+```
+{% block content %}
+```
+
+This provides content for the parent's content block.
+
+### **Another child template**
+
+Create:
+
+`templates/students.html`
+
+```
+{% extends 'base.html' %}
+
+{% block title %}
+Students Page
+{% endblock %}
+
+{% block content %}
+
+<h2>Student List</h2>
+
+<p>Here you can view all students.</p>
+
+{% endblock %}
+```
+
+Both child templates reuse the same parent structure.
+
+**Template inheritance structure**
+
+**base.html**
+
+Common header, navigation, content block, footer
+
+**home.html**
+
+Home content
+
+**students.html**
+
+Student content
+
+### **How does Django process inheritance internally?**
+
+When Django renders `home.html`:
+
+1. It identifies the `{% extends %}` tag.
+2. It loads the parent template `base.html`.
+3. It identifies the blocks defined in the parent.
+4. It finds the corresponding blocks in the child template.
+5. It uses the child's block content wherever an override exists.
+6. It produces the final HTML.
+
+The resulting page contains the parent's common layout and the child's customized content.
+
+### **Important rules**
+
+- `{% extends %}` should be the first template tag in a child template.
+- The parent template defines blocks.
+- The child template overrides those blocks.
+- Blocks not overridden by the child can use the parent's default content.
+- A child can itself become a parent for another template.
+
+**Real-world benefit:** If you change your college website's navigation bar in `base.html`, all pages inheriting from it can receive that change without editing each page separately.
+
+# **4. Template Tags and Filters**
+
+DTL provides two important mechanisms for controlling and transforming template output:
+
+1. Template Tags
+2. Template Filters
+
+They look similar but serve different purposes.
+
+## **4.1 Template Tags**
+
+Template tags are instructions that tell Django's template engine to perform an operation while rendering a template.
+
+They use this syntax:
+
+```
+{% tag_name %}
+```
+
+Common examples:
+
+- `if`
+- `for`
+- `block`
+- `extends`
+- `include`
+- `url`
+- `static`
+- `csrf_token`
+- `comment`
+
+Let's understand the important ones.
+
+### **A. If Tag**
+
+Used for conditional rendering.
+
+Example:
+
+```
+{% if age >= 18 %}
+    <p>Eligible for admission</p>
+{% else %}
+    <p>Not eligible</p>
+{% endif %}
+```
+
+Suppose the view sends:
+
+```
+context = {    'age': 21}
+```
+
+The output is:
+
+```
+Eligible for admission
+```
+
+Execution:
+
+- Django evaluates the condition.
+- If true, it renders the first block.
+- Otherwise, it renders the `else` block.
+
+### **B. For Tag**
+
+Used to iterate through collections such as lists and QuerySets.
+
+View:
+
+```
+def students(request):    student_list = [        'Ravi',        'Venkatesh',        'Kiran'    ]    return render(request, 'students.html', {        'students': student_list    })
+```
+
+Template:
+
+```
+<h2>Student Names</h2>
+
+{% for student in students %}
+
+    <p>{{ student }}</p>
+
+{% endfor %}
+```
+
+Output:
+
+```
+Student Names
+
+Ravi
+Venkatesh
+Kiran
+```
+
+The template engine processes the loop and generates one paragraph for each item.
+
+You can also use special loop variables:
+
+| Variable           | Meaning                                 |
+| ------------------ | --------------------------------------- |
+| `forloop.counter`  | Current iteration number, starting at 1 |
+| `forloop.counter0` | Current iteration number, starting at 0 |
+| `forloop.first`    | True during the first iteration         |
+| `forloop.last`     | True during the last iteration          |
+
+Example:
+
+```
+{% for student in students %}
+
+    <p>{{ forloop.counter }}. {{ student }}</p>
+
+{% endfor %}
+```
+
+Output:
+
+```
+1. Ravi
+2. Venkatesh
+3. Kiran
+```
+
+### **C. Include Tag**
+
+Used to include another template inside the current template.
+
+Suppose you create:
+
+`templates/navbar.html`
+
+```
+<nav>
+    <a href="/">Home</a>
+    <a href="/students/">Students</a>
+</nav>
+```
+
+In your main template:
+
+```
+{% include 'navbar.html' %}
+```
+
+Django renders the contents of `navbar.html` at that location.
+
+**Difference between include and extends:**
+
+| `extends`                     | `include`                                          |
+| ----------------------------- | -------------------------------------------------- |
+| Inherits a parent layout      | Inserts another template                           |
+| Uses block overriding         | Reuses a template fragment                         |
+| Usually used for page layouts | Often used for navbar, footer, reusable components |
+
+### **D. URL Tag**
+
+The URL tag generates a URL using the name assigned to a URL pattern.
+
+Suppose your `students/urls.py` contains:
+
+```
+path('', views.student_list, name='student_list')
+```
+
+In your template:
+
+```
+<a href="{% url 'student_list' %}">
+    View Students
+</a>
+```
+
+Django resolves the URL name and generates the corresponding path.
+
+Why is this useful?
+
+If you later change the actual URL pattern, you generally don't need to update every template that references its name.
+
+For a dynamic URL:
+
+```
+path('<int:id>/', views.student_detail, name='student_detail')
+```
+
+Use:
+
+```
+<a href="{% url 'student_detail' id=25 %}">
+    View Student
+</a>
+```
+
+### **E. CSRF Token Tag**
+
+Used in POST forms to provide a Cross-Site Request Forgery protection token.
+
+```
+<form method="POST">
+    {% csrf_token %}
+
+    <input type="text" name="name">
+
+    <button type="submit">Submit</button>
+</form>
+```
+
+The tag generates a hidden form input containing a CSRF token. Django's CSRF middleware validates it when the request is submitted.
+
+## **4.2 Template Filters**
+
+Filters modify or transform the value displayed by a template variable.
+
+They use this syntax:
+
+```
+{{ variable|filter }}
+```
+
+For example:
+
+```
+{{ name|upper }}
+```
+
+If `name = "venkatesh"`, the output becomes:
+
+```
+VENKATESH
+```
+
+Notice the difference:
+
+- Template tags perform template operations.
+- Template filters transform values.
+
+### **Important built-in filters**
+
+| Filter          | Purpose                             | Example                                |
+| --------------- | ----------------------------------- | -------------------------------------- |
+| `upper`         | Converts to uppercase               | `{{ name\\|upper }}`                   |
+| `lower`         | Converts to lowercase               | `{{ name\\|lower }}`                   |
+| `title`         | Capitalizes words                   | `{{ name\\|title }}`                   |
+| `length`        | Returns length                      | `{{ name\\|length }}`                  |
+| `default`       | Provides fallback value             | `{{ name\\|default:"Unknown" }}`       |
+| `date`          | Formats date values                 | `{{ today\\|date:"d-m-Y" }}`           |
+| `truncatechars` | Truncates text to a character limit | `{{ description\\|truncatechars:20 }}` |
+| `join`          | Joins list elements                 | `{{ subjects\\|join:", " }}`           |
+| `capfirst`      | Capitalizes first character         | `{{ name\\|capfirst }}`                |
+
+### **Example 1: Upper**
+
+```
+{{ name|upper }}
+```
+
+Input:
+
+```
+venkatesh
+```
+
+Output:
+
+```
+VENKATESH
+```
+
+### **Example 2: Default**
+
+```
+{{ department|default:"Not Assigned" }}
+```
+
+If the department is missing or evaluates as false, Django displays:
+
+```
+Not Assigned
+```
+
+### **Example 3: Length**
+
+```
+{{ name|length }}
+```
+
+If:
+
+```
+name = "Venkatesh"
+```
+
+Output:
+
+```
+9
+```
+
+### **Example 4: Chaining filters**
+
+You can apply multiple filters to one variable.
+
+```
+{{ name|lower|capfirst }}
+```
+
+Input:
+
+```
+VENKATESH
+```
+
+Execution:
+
+1. `lower` converts it to lowercase.
+2. `capfirst` capitalizes its first character.
+
+Output:
+
+```
+Venkatesh
+```
+
+**Important:** Filters are separated using the pipe symbol `|`, not the Python dot operator.
+
+# **5. Static Files**
+
+Now let's understand another important part of Django templates.
+
+Imagine your college website needs:
+
+- CSS styling.
+- JavaScript functionality.
+- College logo.
+- Background images.
+- Icons.
+
+These files are called **Static Files**.
+
+## **5.1 What are Static Files?**
+
+Static files are resources such as CSS, JavaScript, images, and fonts that are served to the browser separately from dynamically generated HTML.
+
+Examples:
+
+| File type  | Purpose                     |
+| ---------- | --------------------------- |
+| CSS        | Styling and layout          |
+| JavaScript | Browser-side interactivity  |
+| Images     | Logos, photographs, banners |
+| Fonts      | Typography                  |
+| Icons      | Visual interface elements   |
+
+Static files are different from templates.
+
+| Templates                    | Static Files                           |
+| ---------------------------- | -------------------------------------- |
+| Usually HTML files           | CSS, JS, images, fonts                 |
+| Processed by template engine | Served as resources                    |
+| Can contain DTL instructions | Normally contain ordinary file content |
+| Generate dynamic HTML        | Provide styling, behavior and media    |
+
+## **5.2 Creating the static directory**
+
+Suppose your application is named `students`.
+
+A common structure:
+
+```
+CollegeProject/
+│
+├── manage.py
+│
+├── CollegeProject/
+│   ├── settings.py
+│   └── urls.py
+│
+└── students/
+    ├── views.py
+    ├── urls.py
+    │
+    ├── templates/
+    │   └── students/
+    │       └── home.html
+    │
+    └── static/
+        └── students/
+            ├── css/
+            │   └── style.css
+            ├── js/
+            │   └── script.js
+            └── images/
+                └── college.png
+```
+
+Notice:
+
+```
+students/static/students/
+```
+
+The second `students` directory acts as a namespace. It helps avoid filename collisions between static files belonging to different applications.
+
+## **5.3 Configure static files in settings.py**
+
+Open your project's `settings.py`.
+
+```
+STATIC_URL = 'static/'
+```
+
+This is the URL prefix used when referencing static files.
+
+For example, a static file might be accessed through a URL such as:
+
+```
+/static/students/css/style.css
+```
+
+If you have a separate project-level static directory, you can also configure:
+
+```
+STATICFILES_DIRS = [    BASE_DIR / 'static',]
+```
+
+For example:
+
+```
+CollegeProject/
+    static/
+        css/
+        js/
+        images/
+```
+
+`STATICFILES_DIRS` tells Django where additional static source directories are located.
+
+### **Important static settings**
+
+| Setting               | Purpose                                                                                                                           |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `STATIC_URL`          | URL prefix used to reference static files                                                                                         |
+| `STATICFILES_DIRS`    | Additional source directories for static files                                                                                    |
+| `STATIC_ROOT`         | Destination directory for collected static files                                                                                  |
+| `STATICFILES_STORAGE` | Older setting for static-file storage customization; modern Django versions use the `STORAGES` configuration for storage backends |
+
+## **5.4 Loading static files in HTML templates**
+
+Now open:
+
+`students/templates/students/home.html`
+
+At the beginning of the template:
+
+```
+{% load static %}
+```
+
+This loads the static template tag library.
+
+Then reference your CSS:
+
+```
+<link rel="stylesheet" href="{% static 'students/css/style.css' %}">
+```
+
+Reference an image:
+
+```
+<img src="{% static 'students/images/college.png' %}" alt="College Logo">
+```
+
+Reference JavaScript:
+
+```
+<script src="{% static 'students/js/script.js' %}"></script>
+```
+
+### **Example CSS**
+
+`students/static/students/css/style.css`
+
+```
+body {
+    background-color: lightblue;
+    font-family: Arial;
+}
+
+h1 {
+    color: darkblue;
+    text-align: center;
+}
+```
+
+### **Example HTML**
+
+`students/templates/students/home.html`
+
+```
+{% load static %}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>College Website</title>
+
+    <link rel="stylesheet"
+          href="{% static 'students/css/style.css' %}">
+</head>
+
+<body>
+
+    <h1>Welcome to ABC Engineering College</h1>
+
+    <img src="{% static 'students/images/college.png' %}"
+         alt="College Logo">
+
+    <script src="{% static 'students/js/script.js' %}"></script>
+
+</body>
+</html>
+```
+
+### **How does static file loading work internally?**
+
+1. Browser requests a page.
+2. Django renders the template.
+3. `{% static %}` generates the URL for the referenced static resource.
+4. The rendered HTML contains that URL.
+5. Browser receives the HTML.
+6. Browser separately requests the CSS, JavaScript, and image resources.
+7. Those resources are served to the browser.
+
+**Important:** Django's template engine generates the static file URL; it does not embed the CSS or image content directly into the HTML.
+
+## **5.5 What is&#x20;**`collectstatic`**?**
+
+During development, Django can locate static files from installed applications and configured static directories.
+
+But during production, we usually collect all static files into one destination.
+
+The command is:
+
+```
+python manage.py collectstatic
+```
+
+It gathers static files from the configured source locations and copies them into `STATIC_ROOT`.
+
+Example configuration:
+
+```
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+```
+
+After running `collectstatic`, the collected files are stored in the `staticfiles` directory.
+
+In production, a web server or configured static-file storage service, such as object storage or a CDN, typically serves these files.
+
+**Remember:** `STATIC_ROOT` is the collection destination; it is not normally where you manually develop or store your original static files.
+
+# **6. Complete Practical Example**
+
+Let's combine template rendering, inheritance, tags, filters, and static files.
+
+Our example displays a student list.
+
+### **Project structure**
+
+```
+CollegeProject/
+│
+├── manage.py
+├── CollegeProject/
+│   └── urls.py
+│
+└── students/
+    ├── views.py
+    ├── urls.py
+    ├── templates/
+    │   └── students/
+    │       ├── base.html
+    │       └── home.html
+    └── static/
+        └── students/
+            └── css/
+                └── style.css
+```
+
+### **Step 1: View**
+
+`students/views.py`
+
+```
+from django.shortcuts import renderdef home(request):    students = [        {'name': 'ravi', 'department': 'CSE'},        {'name': 'venkatesh', 'department': 'ECE'},        {'name': 'kiran', 'department': 'IT'}    ]    return render(request, 'students/home.html', {        'students': students    })
+```
+
+### **Step 2: URL configuration**
+
+`students/urls.py`
+
+```
+from django.urls import pathfrom . import viewsurlpatterns = [    path('', views.home, name='home'),]
+```
+
+Project-level `CollegeProject/urls.py`:
+
+```
+from django.urls import path, includeurlpatterns = [    path('', include('students.urls')),]
+```
+
+### **Step 3: Parent template**
+
+`students/templates/students/base.html`
+
+```
+{% load static %}
+
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <title>
+        {% block title %}
+            College Website
+        {% endblock %}
+    </title>
+
+    <link rel="stylesheet"
+          href="{% static 'students/css/style.css' %}">
+
+</head>
+
+<body>
+
+    <header>
+        <h1>ABC Engineering College</h1>
+    </header>
+
+    {% block content %}
+    {% endblock %}
+
+</body>
+
+</html>
+```
+
+### **Step 4: Child template**
+
+`students/templates/students/home.html`
+
+```
+{% extends 'students/base.html' %}
+
+{% block title %}
+Student List
+{% endblock %}
+
+{% block content %}
+
+<h2>Our Students</h2>
+
+{% for student in students %}
+
+    <div class="student">
+
+        <h3>{{ forloop.counter }}. {{ student.name|title }}</h3>
+
+        <p>Department: {{ student.department|upper }}</p>
+
+    </div>
+
+{% empty %}
+
+    <p>No students available.</p>
+
+{% endfor %}
+
+{% endblock %}
+```
+
+Notice that this one template uses:
+
+- `extends`: Inherits the parent template.
+- `block`: Defines sections to override.
+- `for`: Iterates over the student collection.
+- `forloop.counter`: Displays numbering.
+- `title`: Capitalizes student names.
+- `upper`: Converts departments to uppercase.
+- `empty`: Displays a message if the collection is empty.
+
+### **Step 5: CSS**
+
+`students/static/students/css/style.css`
+
+```
+body {
+    font-family: Arial;
+    background-color: #f2f2f2;
+}
+
+header {
+    background-color: navy;
+    color: white;
+    padding: 20px;
+    text-align: center;
+}
+
+.student {
+    background-color: white;
+    padding: 15px;
+    margin: 10px;
+    border-radius: 8px;
+}
+```
+
+Run:
+
+```
+python manage.py runserver
+```
+
+Visit:
+
+```
+http://127.0.0.1:8000/
+```
+
+You should see a styled college page displaying the student names and departments.
+
+# **7. Important Technical Terms**
+
+These are useful terms to remember when teaching this topic.
+
+| Term                 | Explanation                                         |
+| -------------------- | --------------------------------------------------- |
+| Template Engine      | Processes templates and generates output            |
+| DTL                  | Django Template Language                            |
+| Template Context     | Data passed from a view to a template               |
+| Template Rendering   | Converting a template and context into final output |
+| Template Inheritance | Reusing a parent template in child templates        |
+| Parent Template      | Template containing common layout and blocks        |
+| Child Template       | Template extending a parent template                |
+| Template Block       | Replaceable section in a template                   |
+| Template Tag         | Instruction executed by the template engine         |
+| Template Filter      | Transforms a variable's displayed value             |
+| Static Files         | CSS, JS, images, fonts and other static resources   |
+| `STATIC_URL`         | URL prefix for static resources                     |
+| `STATIC_ROOT`        | Destination for collected static files              |
+| `collectstatic`      | Command that collects static files for deployment   |
+
+# **8. Common Mistakes**
+
+| Mistake                                     | Solution                                                          |
+| ------------------------------------------- | ----------------------------------------------------------------- |
+| Forgetting `{% load static %}`              | Load the static tag library before using `{% static %}`           |
+| Incorrect template location                 | Check `DIRS`, `APP_DIRS`, and app directory structure             |
+| Forgetting `{% endfor %}`                   | Close the loop using `{% endfor %}`                               |
+| Forgetting `{% endif %}`                    | Close conditions using `{% endif %}`                              |
+| Incorrect parent path                       | Verify the template path in `{% extends %}`                       |
+| CSS not loading                             | Verify `STATIC_URL`, file location, and browser network requests  |
+| Using `STATIC_ROOT` as the source directory | Use app static directories or `STATICFILES_DIRS` for source files |
+
+# **9. Quick Knowledge Check**
+
+**Test your understanding**
+
+4/4 answered
+
+**1. Which template language is included by default in Django?**
+
+Jinja2
+
+DTL
+
+JavaScript
+
+HTML5
+
+**Correct**
+
+Django includes Django Template Language (DTL) through its built-in template backend.
+
+**2. Which tag is used to inherit a parent template?**
+
+include
+
+block
+
+extends
+
+load
+
+**Correct**
+
+The extends tag establishes template inheritance.
+
+**3. Which is used to transform a variable into uppercase?**
+
+{% upper %}
+
+{{ name|upper }}
+
+{{ upper:name }}
+
+{% filter upper %}
+
+**Correct**
+
+upper is a template filter, applied using the pipe syntax.
+
+**4. What does collectstatic do?**
+
+Creates HTML templates
+
+Collects static files into STATIC_ROOT
+
+Creates a database
+
+Runs JavaScript
+
+**Correct**
+
+collectstatic gathers static assets from configured sources into the collection destination.
+
+**Score: 4/4**
+
+Try again
+
+**The most important distinction to teach students:**
+
+- Template Engine processes templates.
+- Template Inheritance reuses page layouts.
+- Template Tags control rendering operations.
+- Template Filters transform displayed values.
+- Static Files provide CSS, JavaScript, images, and other frontend resources.
+
+Together, these features allow Django to separate Python application logic from frontend presentation and make large web applications easier to maintain.
